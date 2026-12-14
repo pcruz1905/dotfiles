@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Installs the package lists in packages/ with paru. Runs again when a list changes.
+# pacman.txt hash: {{ include "../packages/pacman.txt" | sha256sum }}
+# aur.txt hash: {{ include "../packages/aur.txt" | sha256sum }}
+set -euo pipefail
+
+packages={{ joinPath .chezmoi.workingTree "packages" | quote }}
+
+if ! command -v paru >/dev/null; then
+	echo "paru is not installed; install it, then run chezmoi apply again" >&2
+	exit 1
+fi
+
+paru -S --needed - <"$packages/pacman.txt"
+paru -S --needed - <"$packages/aur.txt"

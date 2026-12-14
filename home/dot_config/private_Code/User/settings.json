@@ -1,0 +1,86 @@
+{
+    "explorer.confirmDelete": false,
+    "workbench.editor.untitled.hint": "hidden",
+    "workbench.editorAssociations": {
+        "*.copilotmd": "vscode.markdown.preview.editor",
+        "*.zip": "default",
+        "*.vpp": "default",
+        "*.html": "default"
+    },
+    "security.workspace.trust.untrustedFiles": "open",
+    "workbench.editor.empty.hint": "hidden",
+    "files.associations": {
+        "*.java": "java"
+    },
+    "redhat.telemetry.enabled": true,
+    "jdk.jdkhome": "C:\\Program Files\\Java\\jdk-21",
+    "git.autofetch": true,
+    "diffEditor.ignoreTrimWhitespace": false,
+    "chat.editing.alwaysSaveWithGeneratedChanges": true,
+    "cmake.showOptionsMovedNotification": false,
+    "liveServer.settings.donotShowInfoMsg": true,
+    "java.configuration.runtimes": [
+        
+        {
+            "name": "JavaSE-21",
+            "path": "C:\\Program Files\\Java\\jdk"
+        }
+    ],
+    "java.jdt.ls.java.home": "",
+    "files.autoSave": "onFocusChange",
+    "git.enableSmartCommit": true,
+    "sqldeveloper.sqlHistory.historyLimit": 500,
+    "sqldeveloper.telemetry.enabled": true,
+    "workbench.colorTheme": "Dracula Theme",
+    "sqldeveloper.datagrid.fontFamily": "'Droid Sans Mono', monospace",
+    "json.schemaDownload.trustedDomains": {
+        "https://schemastore.azurewebsites.net/": true,
+        "https://raw.githubusercontent.com/microsoft/vscode/": true,
+        "https://raw.githubusercontent.com/devcontainers/spec/": true,
+        "https://www.schemastore.org/": true,
+        "https://json.schemastore.org/": true,
+        "https://json-schema.org/": true,
+        "https://developer.microsoft.com/json-schemas/": true,
+        "https://biomejs.dev": true
+    },
+    "Q#.notifications.suppressUpdateNotifications": true,
+    "makefile.configureOnOpen": true,
+    "js/ts.experimental.useTsgo": true,
+    "js/ts.trace.server": "off",
+    "editor.fontFamily": "'JetBrainsMono Nerd Font', monospace",
+    "editor.fontLigatures": true,
+    "terminal.integrated.fontFamily": "'JetBrainsMono Nerd Font'",
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+        "source.fixAll.oxc": "explicit"
+    },
+    "[typescript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+    "[typescriptreact]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+    "[javascript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+    "[jsonc]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+    "[json]": { "editor.defaultFormatter": "vscode.json-language-features" },
+    "[csharp]": { "editor.defaultFormatter": "ms-dotnettools.csharp" },
+    "[rust]": { "editor.defaultFormatter": "rust-lang.rust-analyzer" },
+    "[toml]": { "editor.defaultFormatter": "tombi-toml.tombi" },
+    "gitlens.views.scm.grouped.views": {
+        "commits": true,
+        "branches": true,
+        "remotes": true,
+        "stashes": true,
+        "tags": true,
+        "worktrees": true,
+        "contributors": true,
+        "fileHistory": false,
+        "repositories": true,
+        "searchAndCompare": false,
+        "launchpad": true
+    },
+    "yaml.disableSchemaDetection": [
+        "**/.github/workflows/*.yml",
+        "**/.github/workflows/*.yaml",
+        "**/.gitea/workflows/*.yml",
+        "**/.gitea/workflows/*.yaml",
+        "**/.forgejo/workflows/*.yml",
+        "**/.forgejo/workflows/*.yaml"
+    ]
+}

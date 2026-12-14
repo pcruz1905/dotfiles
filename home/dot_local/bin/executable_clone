@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# clone: put a git repository in ~/repos/<owner>/<repo> and print its path.
+#
+#   clone owner/repo          GitHub shorthand, cloned with gh
+#   clone repo                one of your own GitHub repos
+#   clone <git URL>           https, ssh or Azure DevOps URL
+#   clone owner/repo --depth 1   extra arguments go to git clone
+#
+# Owners are lowercased; your own account goes to ~/repos/personal.
+set -euo pipefail
+
+REPOS_ROOT=${REPOS_ROOT:-$HOME/repos}
+PERSONAL_OWNER=pcruz1905
+
+usage() {
+	echo "usage: clone <owner/repo | repo | git URL> [git clone args...]" >&2
+	exit 2
+}
+
+repo_path() {
+	local path=${1%.git}
+	path=${path%/}
+	case $path in
+	*://*) path=${path#*://} && path=${path#*@} && path=${path#*/} ;;
+	*@*:*) path=${path#*:} ;;
+	esac
+	printf '%s' "$path"
+}
+
+[ $# -ge 1 ] || usage
+src=$1
+shift
+[[ $src == */* || $src == *:* ]] || src=$PERSONAL_OWNER/$src
+
+path=$(repo_path "$src")
+if [[ $path == */_git/* ]]; then
+	owner=${path%%/*}
+else
+	owner=${path%/*}
+	owner=${owner##*/}
+fi
+repo=${path##*/}
+[[ -n $owner && -n $repo && $path == */* ]] || usage
+
+owner=$(printf '%s' "$owner" | tr '[:upper:]' '[:lower:]')
+[ "$owner" != "$PERSONAL_OWNER" ] || owner=personal
+dest=$REPOS_ROOT/$owner/$repo
+
+if [ -d "$dest/.git" ]; then
+	echo "already cloned: $dest" >&2
+elif [[ $src == *://* || $src == *@*:* ]]; then
+	mkdir -p "$REPOS_ROOT/$owner"
+	git clone "$src" "$dest" "$@" >&2
+else
+	mkdir -p "$REPOS_ROOT/$owner"
+	gh repo clone "$src" "$dest" -- "$@" >&2
+fi
+printf '%s\n' "$dest"

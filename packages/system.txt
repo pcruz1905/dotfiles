@@ -1,0 +1,55 @@
+# Packages from the CachyOS install that depend on this machine (kernel, firmware,
+# microcode, GPU drivers, bootloader, initramfs, boot splash, storage stack) or on
+# the CachyOS repos and installer. Reference only: the package script does not
+# install this list, so a new machine keeps the choices its installer made.
+alsa-firmware
+btrfs-assistant
+btrfs-progs
+cachyos-drm-awaiter
+cachyos-grub-theme
+cachyos-hello
+cachyos-hooks
+cachyos-kernel-manager
+cachyos-keyring
+cachyos-mirrorlist
+cachyos-packageinstaller
+cachyos-plymouth-bootanimation
+cachyos-plymouth-theme
+cachyos-rate-mirrors
+cachyos-settings
+cachyos-v3-mirrorlist
+cachyos-v4-mirrorlist
+chwd
+cryptsetup
+device-mapper
+dmraid
+efibootmgr
+efitools
+f2fs-tools
+fsarchiver
+grub
+grub-btrfs-support
+grub-hook
+hwdetect
+intel-lpmd
+intel-media-driver
+intel-ucode
+jfsutils
+lib32-vulkan-intel
+linux-cachyos
+linux-cachyos-headers
+linux-cachyos-lts
+linux-cachyos-lts-headers
+linux-firmware
+lvm2
+mdadm
+mkinitcpio
+nilfs-utils
+os-prober
+plymouth
+snapper
+sof-firmware
+thermald
+vpl-gpu-rt
+vulkan-intel
+xfsprogs

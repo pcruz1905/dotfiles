@@ -1,0 +1,7 @@
+{{- $email := promptStringOnce . "email" "Git email" -}}
+{{- $defaultSource := joinPath .chezmoi.homeDir ".local/share/chezmoi" -}}
+{{- if ne .chezmoi.workingTree $defaultSource -}}
+sourceDir = {{ .chezmoi.workingTree | quote }}
+{{ end -}}
+[data]
+    email = {{ $email | quote }}
