@@ -24,18 +24,42 @@ thickness = 35
     padding = 6.0
 
 [shell]
+# Design tokens: Inter for the interface (Adwaita Sans is Inter 4 variable), and
+# 12 px panel corners like the windows (12 x ui_scale 1.2 x 0.8333 = 12 px)
+font_family = "Adwaita Sans"
+corner_radius_scale = 0.8333
 clipboard_image_action_command = "swash --stdin --name \"swash-$(date +'%Y-%m-%d_%H:%M:%S').png\""
 launch_apps_as_systemd_services = true
 polkit_agent = true
 settings_show_advanced = true
 
+    # Panels open in 100 ms (quick token), the slowest shell motion is 200 ms
+    [shell.animation]
+    enabled = true
+    speed = 2.0
+
     [shell.greeter_sync]
     auto_sync = false
 
+    # Command palette: one narrow box, search on top, anchored near the top so
+    # it never moves, dense single-line rows, no extra chrome (/session and /pan
+    # still reach what the hidden buttons did)
+    [shell.launcher]
+    search_position = "top"
+    width = 600
+    compact = true
+    show_session_button = false
+    show_settings_button = false
+
     [shell.panel]
+    launcher_position = "top_center"
     open_near_click_control_center = true
     session_placement = "floating"
     session_position = "center"
+
+    [shell.shadow]
+    alpha = 0.5
+    direction = "down"
 
     [shell.screenshot]
     copy_to_clipboard = false
@@ -77,6 +101,9 @@ settings_show_advanced = true
     enabled = true
     shortcut = "5"
     variant = "destructive"
+
+[notification]
+offset_x = 8
 
 [system.monitor]
 gpu_poll_seconds = 2

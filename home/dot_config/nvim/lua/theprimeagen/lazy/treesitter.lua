@@ -1,76 +1,111 @@
+local parsers = {
+	"vimdoc",
+	"javascript",
+	"typescript",
+	"c",
+	"lua",
+	"rust",
+	"jsdoc",
+	"bash",
+	"go",
+	"templ",
+	"tsx",
+	"json",
+	"yaml",
+	"toml",
+	"luadoc",
+	"vim",
+	"query",
+	"markdown",
+	"markdown_inline",
+	"c_sharp",
+	"php",
+	"html",
+	"css",
+	"sql",
+	"dockerfile",
+	"gitcommit",
+	"diff",
+	"regex",
+}
+
+local max_highlight_filesize = 100 * 1024 -- 100 KB
+local no_highlight = { html = true }
+local regex_highlight_too = { markdown = true }
+
+-- Whether treesitter highlighting should be skipped for this buffer.
+local function highlight_disabled(lang, buf)
+	if no_highlight[lang] then
+		print("disabled")
+		return true
+	end
+
+	local stats = vim.uv.fs_stat(vim.api.nvim_buf_get_name(buf))
+	if stats and stats.size > max_highlight_filesize then
+		vim.notify(
+			"File larger than 100KB treesitter disabled for performance",
+			vim.log.levels.WARN,
+			{ title = "Treesitter" }
+		)
+		return true
+	end
+	return false
+end
+
+-- Start highlighting and indentation for a buffer whose parser is installed.
+local function attach(buf, lang)
+	if not highlight_disabled(lang, buf) then
+		vim.treesitter.start(buf, lang)
+		if regex_highlight_too[lang] then
+			vim.bo[buf].syntax = "ON"
+		end
+	end
+	vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+end
+
+-- Attach to a buffer, installing its parser first when nvim-treesitter knows it.
+local function on_filetype(ev)
+	local lang = vim.treesitter.language.get_lang(ev.match)
+	if not lang then
+		return
+	end
+	if vim.treesitter.language.add(lang) then
+		attach(ev.buf, lang)
+		return
+	end
+
+	local ts = require("nvim-treesitter")
+	if not vim.list_contains(ts.get_available(), lang) then
+		return
+	end
+	ts.install(lang):await(function()
+		if vim.api.nvim_buf_is_valid(ev.buf) and vim.treesitter.language.add(lang) then
+			attach(ev.buf, lang)
+		end
+	end)
+end
+
 return {
 	{
 		"nvim-treesitter/nvim-treesitter",
-		dependencies = {
-			"nvim-treesitter/nvim-treesitter-textobjects",
-		},
-		branch = "master",
+		branch = "main",
+		lazy = false,
+		build = ":TSUpdate",
 		config = function()
-			require("nvim-treesitter.configs").setup({
-				-- A list of parser names, or "all"
-				ensure_installed = {
-					"vimdoc",
-					"javascript",
-					"typescript",
-					"c",
-					"lua",
-					"rust",
-					"jsdoc",
-					"bash",
-					"go",
-				},
+			require("nvim-treesitter").setup({})
+			require("nvim-treesitter").install(parsers)
 
-				-- Install parsers synchronously (only applied to `ensure_installed`)
-				sync_install = false,
-
-				-- Automatically install missing parsers when entering buffer
-				-- Recommendation: set to false if you don"t have `tree-sitter` CLI installed locally
-				auto_install = true,
-
-				indent = {
-					enable = true,
-				},
-
-				highlight = {
-					-- `false` will disable the whole extension
-					enable = true,
-					disable = function(lang, buf)
-						if lang == "html" then
-							print("disabled")
-							return true
-						end
-
-						local max_filesize = 100 * 1024 -- 100 KB
-						local ok, stats = pcall(vim.loop.fs_stat, vim.api.nvim_buf_get_name(buf))
-						if ok and stats and stats.size > max_filesize then
-							vim.notify(
-								"File larger than 100KB treesitter disabled for performance",
-								vim.log.levels.WARN,
-								{ title = "Treesitter" }
-							)
-							return true
-						end
-					end,
-
-					-- Setting this to true will run `:h syntax` and tree-sitter at the same time.
-					-- Set this to `true` if you depend on "syntax" being enabled (like for indentation).
-					-- Using this option may slow down your editor, and you may see some duplicate highlights.
-					-- Instead of true it can also be a list of languages
-					additional_vim_regex_highlighting = { "markdown" },
-				},
+			vim.api.nvim_create_autocmd("FileType", {
+				group = vim.api.nvim_create_augroup("theprimeagen-treesitter", { clear = true }),
+				callback = on_filetype,
 			})
-
-			local treesitter_parser_config = require("nvim-treesitter.parsers").get_parser_configs()
-			treesitter_parser_config.templ = {
-				install_info = {
-					url = "https://github.com/vrischmann/tree-sitter-templ.git",
-					files = { "src/parser.c", "src/scanner.c" },
-					branch = "master",
-				},
-			}
-
-			vim.treesitter.language.register("templ", "templ")
 		end,
+	},
+
+	{
+		"nvim-treesitter/nvim-treesitter-textobjects",
+		branch = "main",
+		dependencies = { "nvim-treesitter/nvim-treesitter" },
 	},
 
 	{

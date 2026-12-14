@@ -3,6 +3,9 @@
 -- Generic floating position
 hl.window_rule({ match = { float = true }, persistent_size = true })
 
+-- Only floating windows cast a shadow; tiled windows sit flat on the desktop
+hl.window_rule({ name = "flat-tiled", match = { float = false }, no_shadow = true })
+
 -- Picture-in-Picture
 hl.window_rule({
     match             = { title = "^([Pp]icture[-\\s]?[Ii]n[-\\s]?[Pp]icture)(.*)$" },
