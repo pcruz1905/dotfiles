@@ -1,7 +1,7 @@
 -- Look and feel: Dracula borders, solid windows, light blur for the shell only.
 -- Shape comes from the design tokens: an 8 px rhythm between every surface and
--- the screen edge, 12 px corners for panels, a 2 px focus ring, and a shadow only
--- on windows that float (tiled windows are flat, see windowrules.lua).
+-- the screen edge, 12 px corners for panels and a 2 px focus ring. No window
+-- shadows: every window, tiled or floating, is flat.
 
 hl.config({
     general = {
@@ -42,7 +42,7 @@ hl.config({
         inactive_opacity = 1.0,
         fullscreen_opacity = 1.0,
         shadow = {
-            enabled = true,
+            enabled = false,
             range = 32,
             render_power = 3,
             offset = { 0, 16 },
