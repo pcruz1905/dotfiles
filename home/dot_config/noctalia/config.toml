@@ -15,19 +15,28 @@ scale = 1.10
 start = [ "launcher", "clock", "spacer_1", "group:g1" ]
 thickness = 35
 
+    # Status readouts share one slot; the fill is the bar's own surface, so the
+    # group adds no capsule (the design has no pills)
     [[bar.default.capsule_group]]
     border = ""
-    fill = "on_secondary"
+    fill = "surface"
     id = "g1"
     members = [ "temp", "sysmon_2", "sysmon_3" ]
     opacity = 1.0
     padding = 6.0
 
 [shell]
-# Design tokens: Inter for the interface (Adwaita Sans is Inter 4 variable), and
-# 12 px panel corners like the windows (12 x ui_scale 1.2 x 0.8333 = 12 px)
+# Design tokens: Inter for the interface
+# (Adwaita Sans is Inter 4 variable), 12 px panel corners like the windows and
+# the command palette (12 x ui_scale 1.2 x 0.8333 = 12 px)
 font_family = "Adwaita Sans"
 corner_radius_scale = 0.8333
+# Controls: ghost buttons and bare palette input, borderless cards, a
+# hairline only on menus and floating panels
+button_borders = false
+input_borders = false
+card_borders = false
+popup_borders = true
 clipboard_image_action_command = "swash --stdin --name \"swash-$(date +'%Y-%m-%d_%H:%M:%S').png\""
 launch_apps_as_systemd_services = true
 polkit_agent = true
@@ -41,13 +50,13 @@ settings_show_advanced = true
     [shell.greeter_sync]
     auto_sync = false
 
-    # Command palette: one narrow box, search on top, anchored near the top so
-    # it never moves, dense single-line rows, no extra chrome (/session and /pan
-    # still reach what the hidden buttons did)
+    # Command palette: one narrow box, search on top, no avatar header, no tabs
     [shell.launcher]
+    layout = "simple"
+    categories = false
     search_position = "top"
     width = 600
-    compact = true
+    compact = false
     show_session_button = false
     show_settings_button = false
 
@@ -66,6 +75,11 @@ settings_show_advanced = true
     pipe_command = "swash --stdin --name \"swash-$(date +'%Y-%m-%d_%H:%M:%S').png\""
     pipe_to_command = true
     save_to_file = false
+
+    # A tidy strip of equal cards, no floating counter
+    [shell.window_switcher]
+    style = "compact"
+    show_count = false
 
     [[shell.session.actions]]
     action = "lock"
@@ -100,10 +114,18 @@ settings_show_advanced = true
     countdown_seconds = 3.0
     enabled = true
     shortcut = "5"
-    variant = "destructive"
+    variant = "default"
+
+[control_center]
+show_avatar_border = false
 
 [notification]
 offset_x = 8
+background_opacity = 1.0
+show_progress_bar = false
+
+[osd]
+background_opacity = 1.0
 
 [system.monitor]
 gpu_poll_seconds = 2
@@ -159,8 +181,7 @@ stat = "ram_used"
 type = "sysmon"
 
 [widget.tray]
-capsule = true
-capsule_fill = "on_secondary"
+capsule = false
 
 [widget.volume]
 color = "on_surface"
@@ -170,8 +191,7 @@ focused_color = "on_surface"
 occupied_color = "on_surface_variant"
 empty_color = "outline_variant"
 active_pill_size = 2.5
-capsule = true
-capsule_fill = "on_primary"
+capsule = false
 inactive_pill_size = 1.0
 pill_scale = 0.80
 show_labels = false
