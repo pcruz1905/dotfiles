@@ -5,51 +5,37 @@ return {
         "nvim-lua/plenary.nvim",
         "antoinemadec/FixCursorHold.nvim",
         "nvim-treesitter/nvim-treesitter",
-        "fredrikaverpil/neotest-golang",
-        "leoluz/nvim-dap-go",
+        "marilari88/neotest-vitest",
     },
     config = function()
         require("neotest").setup({
             adapters = {
-                require("neotest-golang")({
-                    dap = { justMyCode = false },
-                }),
+                require("neotest-vitest"),
             },
         })
 
         vim.keymap.set("n", "<leader>tr", function()
-            require("neotest").run.run({
-                suite = false,
-                testify = true,
-            })
-        end, { desc = "Debug: Running Nearest Test" })
+            require("neotest").run.run()
+        end, { desc = "Test: Run nearest test" })
 
         vim.keymap.set("n", "<leader>tv", function()
             require("neotest").summary.toggle()
-        end, { desc = "Debug: Summary Toggle" })
+        end, { desc = "Test: Summary toggle" })
 
         vim.keymap.set("n", "<leader>ts", function()
-            require("neotest").run.run({
-                suite = true,
-                testify = true,
-            })
-        end, { desc = "Debug: Running Test Suite" })
+            require("neotest").run.run(vim.fn.expand("%"))
+        end, { desc = "Test: Run current file" })
 
         vim.keymap.set("n", "<leader>td", function()
-            require("neotest").run.run({
-                suite = false,
-                testify = true,
-                strategy = "dap",
-            })
-        end, { desc = "Debug: Debug Nearest Test" })
+            require("neotest").run.run({ strategy = "dap" })
+        end, { desc = "Test: Debug nearest test" })
 
         vim.keymap.set("n", "<leader>to", function()
             require("neotest").output.open()
-        end, { desc = "Debug: Open test output" })
+        end, { desc = "Test: Open test output" })
 
         vim.keymap.set("n", "<leader>ta", function()
             require("neotest").run.run(vim.fn.getcwd())
-        end, { desc = "Debug: Open test output" })
-
-    end
+        end, { desc = "Test: Run all tests in cwd" })
+    end,
 }
