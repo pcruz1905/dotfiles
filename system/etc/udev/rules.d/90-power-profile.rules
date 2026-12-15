@@ -1,0 +1,3 @@
+# Performance on the charger; on battery, balanced (power-profiles-daemon lowers CPU power by itself there)
+SUBSYSTEM=="power_supply", KERNEL=="ADP0", ATTR{online}=="1", RUN+="/usr/bin/powerprofilesctl set performance"
+SUBSYSTEM=="power_supply", KERNEL=="ADP0", ATTR{online}=="0", RUN+="/usr/bin/powerprofilesctl set balanced"

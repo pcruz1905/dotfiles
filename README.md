@@ -24,12 +24,22 @@ My CachyOS desktop, managed with [chezmoi](https://www.chezmoi.io/).
   installed by a chezmoi script with `paru`. `packages/system.txt` lists kernel,
   firmware, bootloader and storage packages from this machine for reference only; they
   are not installed, so a new machine keeps what its installer chose.
+- **Nix** for dev tooling, through home-manager (`nix/`): nix-direnv, so a project's
+  `use flake` dev shell is cached and opens instantly; `nh` for switching and a weekly
+  store cleanup; `,` to run any program once without installing it; devenv. Desktop
+  configs stay in chezmoi.
+- **Tuning** (`system/etc/`): the scx_lavd scheduler from sched-ext, which follows the
+  power profile; performance on the charger and balanced on battery, where
+  power-profiles-daemon lowers CPU power by itself; Nix store deduplication and the
+  nix-community binary cache.
 
 ## Layout
 
 ```
 home/        the chezmoi source state (see .chezmoiroot)
 packages/    package lists
+nix/         home-manager flake
+system/etc/  files copied into /etc by hand
 ```
 
 ## Restore on a new machine
@@ -51,7 +61,21 @@ packages/    package lists
    chsh -s /usr/bin/zsh
    ```
 
-3. Commit signing expects an SSH key at `~/.ssh/signing-only.pub` and an
+3. Install Nix (multi-user), copy the system files, and apply the home-manager flake:
+
+   ```sh
+   sh <(curl -L https://nixos.org/nix/install) --daemon
+   sudo cp -r system/etc/. /etc/
+   sudo systemctl restart nix-daemon
+   sudo systemctl enable --now scx_loader paccache.timer
+   sudo udevadm control --reload
+   ln -s ~/repos/personal/dotfiles/nix ~/.config/home-manager
+   nix run home-manager/master -- switch --flake ~/repos/personal/dotfiles/nix#pedroc
+   ```
+
+   After that, `nh home switch` applies changes to `nix/`.
+
+4. Commit signing expects an SSH key at `~/.ssh/signing-only.pub` and an
    `~/.ssh/allowed_signers` file. Create or restore those yourself; they are not in this
    repository.
 
