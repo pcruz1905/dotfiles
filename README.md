@@ -13,7 +13,9 @@ My CachyOS desktop, managed with [chezmoi](https://www.chezmoi.io/).
 - **Noctalia** shell (bar, launcher, panels, lock screen) with the **Dracula** palette.
   Noctalia generates the kitty and Ghostty colour themes from that palette.
 - **Terminals**: kitty and Ghostty, JetBrainsMono Nerd Font.
-- **Shell**: zsh with starship, fzf, zoxide, eza, bat and direnv. tmux with
+- **Shell**: fish in kitty and Ghostty, with starship, fzf, zoxide (`cd` jumps to
+  folders you have visited), eza, bat and direnv. zsh stays the login shell, with the same
+  tools, and sets the session environment. tmux with
   tmux-sessionizer.
 - **Editor**: Neovim, based on ThePrimeagen's
   [init.lua](https://github.com/ThePrimeagen/init.lua) with my own changes. VS Code
