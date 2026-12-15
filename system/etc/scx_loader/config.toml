@@ -1,0 +1,6 @@
+# scx_lavd: low-latency scheduler for interactive use; --autopower follows power-profiles-daemon
+default_sched = "scx_lavd"
+default_mode = "Auto"
+
+[scheds.scx_lavd]
+auto_mode = ["--autopower"]
