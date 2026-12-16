@@ -61,6 +61,7 @@ hyprland
 imagemagick
 inetutils
 iwd
+jujutsu
 kitty
 lazydocker
 lazygit
