@@ -1,3 +1,4 @@
+7zip
 accountsservice
 alacritty
 alsa-plugins
@@ -56,6 +57,7 @@ gst-plugins-ugly
 hdparm
 hwinfo
 hyprland
+imagemagick
 inetutils
 iwd
 kitty
@@ -111,6 +113,7 @@ python-packaging
 realtime-privileges
 rebuild-detector
 reflector
+resvg
 ripgrep
 rsync
 rustup
@@ -145,4 +148,5 @@ wireplumber
 wpa_supplicant
 xdg-user-dirs
 xl2tpd
+yazi
 zoxide

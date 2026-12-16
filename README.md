@@ -17,6 +17,7 @@ My CachyOS desktop, managed with [chezmoi](https://www.chezmoi.io/).
   folders you have visited), eza, bat and direnv. zsh stays the login shell, with the same
   tools, and sets the session environment. tmux with
   tmux-sessionizer.
+- **Files**: yazi (`y` in fish, which stays in the folder you quit in).
 - **Editor**: Neovim, based on ThePrimeagen's
   [init.lua](https://github.com/ThePrimeagen/init.lua) with my own changes. VS Code
   settings.
