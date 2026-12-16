@@ -14,7 +14,7 @@ My CachyOS desktop, managed with [chezmoi](https://www.chezmoi.io/).
   Noctalia generates the kitty and Ghostty colour themes from that palette.
 - **Terminals**: kitty and Ghostty, JetBrainsMono Nerd Font.
 - **Shell**: fish in kitty and Ghostty, with starship, fzf, zoxide (`cd` jumps to
-  folders you have visited), eza, bat and direnv. zsh stays the login shell, with the same
+  folders you have visited), atuin on Ctrl+R, eza, bat and direnv. zsh stays the login shell, with the same
   tools, and sets the session environment. tmux with
   tmux-sessionizer.
 - **Files**: yazi (`y` in fish, which stays in the folder you quit in).
