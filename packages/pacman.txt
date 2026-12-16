@@ -44,6 +44,7 @@ exfatprogs
 fastfetch
 ffmpegthumbnailer
 firefox
+fwupd
 ghostty
 git
 github-cli
@@ -61,6 +62,7 @@ imagemagick
 inetutils
 iwd
 kitty
+lazydocker
 lazygit
 less
 lib32-mesa
@@ -68,6 +70,7 @@ lib32-opencl-mesa
 libdvdcss
 libgsf
 libopenraw
+localsend
 logrotate
 lsb-release
 lsscsi
@@ -77,6 +80,7 @@ meld
 mesa-utils
 micro
 modemmanager
+mpv
 mtools
 nano
 nano-syntax-highlighting

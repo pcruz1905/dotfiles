@@ -1,1 +1,3 @@
+mpv-thumbfast-git
+mpv-uosc
 visual-studio-code-bin
