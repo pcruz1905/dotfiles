@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A dim dashboard: clock, date, weather, music and machine status. Any key closes it."""
+"""A dim dashboard: clock, date, weather, music and machine status. A key or the mouse closes it."""
 import json
 import os
 import random
@@ -17,6 +17,8 @@ MOVE_EVERY_S = 20
 STATUS_EVERY_S = 5
 WEATHER_EVERY_S = 1800
 MAX_TRACK = 48
+SETTLE_S = 2
+MOUSE_ON, MOUSE_OFF = "\x1b[?1003h\x1b[?1006h", "\x1b[?1003l\x1b[?1006l"
 BRIGHT, DIM, FAINT = "95;95;105", "70;70;78", "52;52;58"
 DAYS = "segunda terça quarta quinta sexta sábado domingo".split()
 MONTHS = "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split()
@@ -108,17 +110,20 @@ def main():
     fd = sys.stdin.fileno()
     saved = termios.tcgetattr(fd)
     tty.setcbreak(fd)
-    sys.stdout.write("\x1b[?25l")
+    sys.stdout.write("\x1b[?25l" + MOUSE_ON)
     spot, moved = (random.random(), random.random()), time.monotonic()
+    armed_at = moved + SETTLE_S
     try:
         while True:
             if time.monotonic() - moved >= MOVE_EVERY_S:
                 spot, moved = (random.random(), random.random()), time.monotonic()
             draw(spot)
             if select.select([fd], [], [], 1)[0]:
-                os.read(fd, 64)
-                return
+                os.read(fd, 4096)
+                if time.monotonic() >= armed_at:
+                    return
     finally:
+        sys.stdout.write(MOUSE_OFF)
         termios.tcsetattr(fd, termios.TCSADRAIN, saved)
 
 
