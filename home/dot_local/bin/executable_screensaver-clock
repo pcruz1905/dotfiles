@@ -95,8 +95,9 @@ def grounded_steps(width, height, grey):
     return [
         "-background", "none", "-filter", "Lanczos", "-resize", f"{width}x{body}",
         "-gravity", "south", "-extent", f"{width}x{body}",
-        "-channel", "A", "-morphology", "Erode", "Disk:2.5", "-blur", f"0x{width * 0.007:.1f}", "+channel",
-        "-background", "black", "-alpha", "remove", "-alpha", "off", "-unsharp", "0x0.8", *grey,
+        "(", "+clone", "-alpha", "extract", "-morphology", "Erode", "Disk:3.5", "-blur", f"0x{width * 0.005:.1f}", ")",
+        "(", "-clone", "0", "-background", "black", "-alpha", "remove", "-alpha", "off", ")",
+        "-delete", "0", "-compose", "Multiply", "-composite", "-unsharp", "0x0.8", *grey,
         "(", "-size", f"{width}x{body}", "xc:black", "-fill", "white",
         "-draw", f"roundrectangle {width * 0.09:.0f},{body * 0.07:.0f} {width * 0.91:.0f},{body * 0.93:.0f} "
                  f"{width * 0.2:.0f},{width * 0.2:.0f}", "-blur", f"0x{width * 0.06:.0f}", ")",
