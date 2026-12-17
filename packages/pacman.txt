@@ -40,6 +40,7 @@ dotnet-sdk
 dotnet-sdk-8.0
 duf
 e2fsprogs
+edk2-ovmf
 ethtool
 exfatprogs
 fastfetch
@@ -57,12 +58,14 @@ gst-plugin-va
 gst-plugins-bad
 gst-plugins-ugly
 hdparm
+hivex
 hwinfo
 hyprland
 imagemagick
 inetutils
 iwd
 jujutsu
+keepassxc
 kitty
 lazydocker
 lazygit
@@ -71,6 +74,7 @@ lib32-mesa
 lib32-opencl-mesa
 libdvdcss
 libgsf
+libguestfs
 libopenraw
 localsend
 logrotate
@@ -117,9 +121,11 @@ pv
 python
 python-defusedxml
 python-packaging
+qemu-desktop
 realtime-privileges
 rebuild-detector
 reflector
+restic
 resvg
 ripgrep
 rsync
@@ -128,6 +134,7 @@ s-nail
 sg3_utils
 shelly
 smartmontools
+spotify-launcher
 sshpass
 starship
 sudo
@@ -135,6 +142,7 @@ sysfsutils
 tailscale
 texinfo
 tmux
+tree-sitter-cli
 ttf-bitstream-vera
 ttf-dejavu
 ttf-jetbrains-mono-nerd
@@ -148,12 +156,15 @@ unzip
 usb_modeswitch
 usbutils
 vim
+virt-viewer
 vlc-plugins-all
 wget
 which
 wireplumber
 wpa_supplicant
+wtype
 xdg-user-dirs
 xl2tpd
 yazi
+ydotool
 zoxide

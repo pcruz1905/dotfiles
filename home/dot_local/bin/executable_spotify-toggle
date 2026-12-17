@@ -1,0 +1,31 @@
+#!/bin/sh
+# Super + º: show or hide Spotify as a floating panel in the top-right corner, like a tray popup.
+# Spotify lives in the "spotify" special workspace, an overlay Hyprland shows over the current one.
+set -eu
+W=1000
+H=680
+GAP=12
+win=$(hyprctl clients -j | jq -r 'first(.[] | select(.class | test("^[Ss]potify$"))) | "\(.address) \(.workspace.name) \(.floating)"')
+if [ -z "$win" ]; then
+  # Not running: start it; spotify-scratchpad parks and shapes it, then the overlay is shown.
+  $HOME/.local/bin/spotify-scratchpad
+  hyprctl dispatch 'hl.dsp.workspace.toggle_special("spotify")' >/dev/null
+  exit 0
+fi
+set -- $win
+addr=$1
+where=$2
+floating=$3
+if [ "$where" != "special:spotify" ]; then
+  hyprctl dispatch "hl.dsp.window.move({ workspace = \"special:spotify\", window = \"address:$addr\", silent = true })" >/dev/null
+  sleep 0.1
+fi
+if [ "$floating" != "true" ]; then
+  mon=$(hyprctl monitors -j | jq -r 'first(.[] | select(.focused)) | "\(.x) \(.y) \(.width) \(.reserved[1])"')
+  set -- $mon
+  hyprctl dispatch "hl.dsp.window.float({ action = \"set\", window = \"address:$addr\" })" >/dev/null
+  sleep 0.1
+  hyprctl dispatch "hl.dsp.window.resize({ x = $W, y = $H, window = \"address:$addr\" })" >/dev/null
+  hyprctl dispatch "hl.dsp.window.move({ x = $(( $1 + $3 - W - GAP )), y = $(( $2 + $4 + GAP )), window = \"address:$addr\" })" >/dev/null
+fi
+hyprctl dispatch 'hl.dsp.workspace.toggle_special("spotify")' >/dev/null

@@ -1,0 +1,7 @@
+[Unit]
+Description=Keep the mesh DNS record on the home IP
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=10min
+[Install]
+WantedBy=timers.target

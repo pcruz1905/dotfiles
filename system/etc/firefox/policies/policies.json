@@ -1,0 +1,16 @@
+{
+  "policies": {
+    "DNSOverHTTPS": { "Enabled": false },
+    "ExtensionSettings": {
+      "{98e5888b-e5f3-4321-a647-28bc617deda2}": { "installation_mode": "blocked" },
+      "firefox-addon@expressvpn.com": { "installation_mode": "blocked" },
+      "vpn@mozilla.com": { "installation_mode": "blocked" },
+      "sandvpn_@sandvpn.com": { "installation_mode": "blocked" },
+      "browsec@browsec.com": { "installation_mode": "blocked" },
+      "jid1-NIfFY2CA8fy1tg@jetpack": { "installation_mode": "blocked" }
+    },
+    "Preferences": {
+      "browser.ipProtection.enabled": { "Value": false, "Status": "default" }
+    }
+  }
+}

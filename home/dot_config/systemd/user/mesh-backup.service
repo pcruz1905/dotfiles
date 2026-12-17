@@ -1,0 +1,5 @@
+[Unit]
+Description=Back up headscale from the home server
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/mesh-backup
