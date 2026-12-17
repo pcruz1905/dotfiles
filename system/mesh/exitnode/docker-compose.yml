@@ -1,0 +1,28 @@
+name: exitnode
+services:
+  warp:
+    image: qmcgaw/gluetun:v3.40
+    restart: unless-stopped
+    cap_add: [NET_ADMIN]
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    env_file: warp.env
+  tailscale:
+    image: tailscale/tailscale:stable
+    restart: unless-stopped
+    network_mode: service:warp
+    depends_on:
+      warp:
+        condition: service_healthy
+    environment:
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_AUTH_ONCE: "true"
+      TS_HOSTNAME: cloudflare
+      TS_EXTRA_ARGS: --login-server=https://mesh.example.com --advertise-exit-node
+    env_file:
+      - path: ts.env
+        required: false
+    volumes:
+      - ts-state:/var/lib/tailscale
+volumes:
+  ts-state:

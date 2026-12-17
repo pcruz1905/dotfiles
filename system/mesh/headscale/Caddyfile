@@ -1,0 +1,17 @@
+mesh.example.com {
+	tls {
+		protocols tls1.3
+		curves x25519mlkem768 x25519
+		issuer acme {
+			disable_http_challenge
+		}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	@admin path /api /api/* /swagger /swagger/* /metrics /debug /debug/*
+	respond @admin 404
+	reverse_proxy headscale:8080
+}
