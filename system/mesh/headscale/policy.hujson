@@ -1,0 +1,12 @@
+{
+  // My devices reach everything. Tagged machines get no outbound rule into the mesh.
+  "tagOwners": { "tag:server": ["me@"], "tag:exit": ["me@"] },
+  "autoApprovers": { "exitNode": ["tag:exit"] },
+  "grants": [
+    { "src": ["me@"], "dst": ["*"], "ip": ["*"] },
+    { "src": ["me@"], "dst": ["autogroup:internet"], "ip": ["*"] }
+  ],
+  "ssh": [
+    { "action": "accept", "src": ["me@"], "dst": ["tag:server"], "users": ["me"] }
+  ]
+}

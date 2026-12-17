@@ -43,6 +43,7 @@ home/        the chezmoi source state (see .chezmoiroot)
 packages/    package lists
 nix/         home-manager flake
 system/etc/  files copied into /etc by hand
+system/mesh/ self-hosted headscale mesh with a WARP exit node
 ```
 
 ## Restore on a new machine

@@ -1,0 +1,23 @@
+name: headscale
+services:
+  headscale:
+    image: headscale/headscale:0.29.8
+    command: serve
+    restart: unless-stopped
+    volumes:
+      - ./config.yaml:/etc/headscale/config.yaml:ro,Z
+      - ./policy.hujson:/etc/headscale/policy.hujson:ro,Z
+      - data:/var/lib/headscale
+  caddy:
+    image: caddy:2.10-alpine
+    profiles: [public]
+    restart: unless-stopped
+    depends_on: [headscale]
+    ports:
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,Z
+      - caddy-data:/data
+volumes:
+  data:
+  caddy-data:
