@@ -212,7 +212,6 @@ pause_on_fullscreen = true
 timeout = 300
 action = "command"
 command = "~/.local/bin/screensaver start"
-resume_command = "~/.local/bin/screensaver stop"
 
 # Switched on by the screensaver: notifications stay 20 seconds while it is up.
 [notification.filter.screensaver]
