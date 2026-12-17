@@ -2,6 +2,7 @@
 """The wallpaper in dim grey above a clock, date, weather and music. A key or the mouse closes it."""
 import base64
 import fcntl
+import json
 import math
 import os
 import random
@@ -35,7 +36,9 @@ DIGITS = {
     ":": (" ", "█", " ", "█", " "),
 }
 info = {"weather": "", "music": "", "machine": ""}
-PICTURE_W, PICTURE_H = 1140, 716
+PICTURE_WIDTH_MM = 180
+PICTURE_RATIO = 0.628
+FALLBACK_PX_PER_MM = 3.56
 PICTURE = Path.home() / ".cache/screensaver/wallpaper-grey.png"
 NOCTALIA_STATE = Path.home() / ".local/state/noctalia/settings.toml"
 CUTOUTS = Path.home() / ".local/share/screensaver/cutouts"
@@ -50,14 +53,29 @@ def wallpaper():
     return Path(path) if path and Path(path).is_file() else None
 
 
-def picture_recipe(source):
+def px_per_mm():
+    """Pixel density of the focused monitor, from the size it reports."""
+    raw = output_of("hyprctl", "monitors", "-j")
+    monitors = json.loads(raw) if raw else []
+    for monitor in monitors:
+        if monitor["focused"] and monitor["physicalWidth"] > 0:
+            return monitor["width"] / monitor["scale"] / monitor["physicalWidth"]
+    return FALLBACK_PX_PER_MM
+
+
+def picture_size():
+    width = round(PICTURE_WIDTH_MM * px_per_mm())
+    return width, round(width * PICTURE_RATIO)
+
+
+def picture_recipe(source, width, height):
     """The image to render and the magick steps that frame it.
 
     A PNG in CUTOUTS named after the wallpaper is used as is, on black. Otherwise the
     wallpaper's centre is cropped and its edges are faded out.
     """
-    size = f"{PICTURE_W}x{PICTURE_H}"
-    grey = ["-colorspace", "Gray", "-level", "6%,100%", "-evaluate", "multiply", "0.42"]
+    size = f"{width}x{height}"
+    grey = ["-colorspace", "Gray", "-level", "0%,100%,1.18", "-evaluate", "multiply", "0.46"]
     cutout = CUTOUTS / f"{source.stem}.png"
     if cutout.is_file():
         return cutout, ["-background", "black", "-flatten", "-filter", "Lanczos", "-resize", size,
@@ -65,19 +83,20 @@ def picture_recipe(source):
     return source, ["-gravity", "center", "-crop", "57%x64%+0+0", "+repage",
                     "-filter", "Lanczos", "-resize", f"{size}^", "-extent", size, "-unsharp", "0x0.8", *grey,
                     "(", "-size", size, "xc:black", "-fill", "white",
-                    "-draw", "roundrectangle 93,72 1047,649 165,165", "-blur", "0x45", ")",
+                    "-draw", f"roundrectangle {width * 0.08:.0f},{height * 0.1:.0f} {width * 0.92:.0f},{height * 0.9:.0f} "
+                             f"{width * 0.145:.0f},{width * 0.145:.0f}", "-blur", f"0x{width * 0.04:.0f}", ")",
                     "-compose", "Multiply", "-composite"]
 
 
-def load_picture():
+def load_picture(width, height):
     """Render the dim grey picture for the current wallpaper. False when there is none."""
     source = wallpaper()
     if source is None or shutil.which("magick") is None:
         return False
-    image, steps = picture_recipe(source)
+    image, steps = picture_recipe(source, width, height)
     PICTURE.parent.mkdir(parents=True, exist_ok=True)
     stamp = PICTURE.with_suffix(".source")
-    key = f"{image}:{image.stat().st_mtime_ns}:{PICTURE_W}x{PICTURE_H}"
+    key = f"{image}:{image.stat().st_mtime_ns}:{steps}"
     if not PICTURE.is_file() or not stamp.is_file() or stamp.read_text() != key:
         done = subprocess.run(["magick", str(image), *steps, str(PICTURE)], capture_output=True, timeout=20)
         if done.returncode != 0:
@@ -86,12 +105,12 @@ def load_picture():
     return True
 
 
-def picture_cells():
+def picture_cells(picture):
     """How many columns and rows the picture covers at the terminal's cell size."""
     rows, cols, width, height = struct.unpack("HHHH", fcntl.ioctl(1, termios.TIOCGWINSZ, bytes(8)))
     if not (rows and cols and width and height):
         return 0, 0
-    return math.ceil(PICTURE_W / (width / cols)), math.ceil(PICTURE_H / (height / rows))
+    return math.ceil(picture[0] / (width / cols)), math.ceil(picture[1] / (height / rows))
 
 
 def output_of(*command):
@@ -144,9 +163,9 @@ def block():
     return rows + [(DIM, ""), (FAINT, info["machine"])]
 
 
-def draw(spot, has_picture):
+def draw(spot, picture):
     rows = block()
-    pic_cols, pic_rows = picture_cells() if has_picture else (0, 0)
+    pic_cols, pic_rows = picture_cells(picture) if picture else (0, 0)
     width = max(MAX_TRACK + 3, pic_cols, max(len(text) for _, text in rows))
     cols, lines = shutil.get_terminal_size()
     left = 1 + int(spot[0] * max(cols - width, 0))
@@ -169,14 +188,15 @@ def main():
     saved = termios.tcgetattr(fd)
     tty.setcbreak(fd)
     sys.stdout.write("\x1b[?25l" + MOUSE_ON)
-    has_picture = load_picture()
+    size = picture_size()
+    picture = size if load_picture(*size) else None
     spot, moved = (random.random(), random.random()), time.monotonic()
     armed_at = moved + SETTLE_S
     try:
         while True:
             if time.monotonic() - moved >= MOVE_EVERY_S:
                 spot, moved = (random.random(), random.random()), time.monotonic()
-            draw(spot, has_picture)
+            draw(spot, picture)
             if select.select([fd], [], [], 1)[0]:
                 os.read(fd, 4096)
                 if time.monotonic() >= armed_at:

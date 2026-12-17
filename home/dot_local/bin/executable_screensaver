@@ -15,7 +15,7 @@ case "${1:-}" in
     trap 'set_toasts top false' EXIT
     set_toasts overlay true
     kitty --class screensaver --start-as=fullscreen \
-      -o background=#000000 -o background_opacity=1 -o font_size=16 \
+      -o background=#000000 -o background_opacity=1 -o font_size=9 \
       -o confirm_os_window_close=0 -o mouse_hide_wait=0.1 -o window_padding_width=0 \
       "$HOME/.local/bin/screensaver-clock" || true
     ;;
