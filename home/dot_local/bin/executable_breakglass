@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Keeps the internet working when the home mesh (exit node or its DNS) is down.
+#
+#   breakglass          use the normal connection now, until `breakglass off`
+#   breakglass off      go back to the mesh
+#   breakglass status   say which connection is in use
+#   breakglass watch    switch automatically (run by breakglass.service)
+set -uo pipefail
+source "$HOME/.config/mesh/env"   # MESH_EXIT, MESH_DNS
+
+state="$HOME/.local/state/breakglass"
+open_file="$state/open"           # present while bypassing; holds "exit=on" or "exit=off"
+manual_file="$state/manual"       # present while the bypass was asked for by hand
+mkdir -p "$state"
+
+readonly CHECK_EVERY_S=5 FAILS_TO_OPEN=3 HEALTHY_TO_CLOSE=6 RETRY_AFTER_S=120
+
+say() {
+  echo "$1"
+  notify-send -a breakglass "Internet" "$1" 2>/dev/null || true
+}
+
+online() {
+  curl -s -m 4 -o /dev/null https://www.cloudflare.com/cdn-cgi/trace ||
+    curl -s -m 4 -o /dev/null https://github.com
+}
+
+mesh_in_use() {
+  tailscale debug prefs 2>/dev/null | jq -e '(.ExitNodeID // "") != "" or .CorpDNS' >/dev/null
+}
+
+mesh_healthy() {
+  [ -n "$(dig +short +time=2 +tries=1 github.com "@$MESH_DNS" 2>/dev/null)" ] || return 1
+  grep -q 'exit=off' "$open_file" && return 0
+  timeout 6 tailscale ping -c 1 --timeout 4s --until-direct=false "$MESH_EXIT" >/dev/null 2>&1
+}
+
+open_glass() {
+  if [ ! -e "$open_file" ]; then
+    local exit_state=off
+    tailscale debug prefs 2>/dev/null | jq -e '(.ExitNodeID // "") != ""' >/dev/null && exit_state=on
+    echo "exit=$exit_state" > "$open_file"
+  fi
+  tailscale set --exit-node= --accept-dns=false
+}
+
+close_glass() {
+  if grep -q 'exit=on' "$open_file" 2>/dev/null; then
+    tailscale set --accept-dns=true --exit-node="$MESH_EXIT" --exit-node-allow-lan-access=true
+  else
+    tailscale set --accept-dns=true
+  fi
+  for _ in 1 2 3 4; do
+    if online; then rm -f "$open_file"; return 0; fi
+    sleep 3
+  done
+  tailscale set --exit-node= --accept-dns=false
+  return 1
+}
+
+watch_loop() {
+  local fails=0 healthy=0
+  while sleep "$CHECK_EVERY_S"; do
+    [ -e "$manual_file" ] && { fails=0; healthy=0; continue; }
+    if [ -e "$open_file" ]; then
+      if mesh_healthy; then healthy=$((healthy + 1)); else healthy=0; fi
+      [ "$healthy" -lt "$HEALTHY_TO_CLOSE" ] && continue
+      healthy=0
+      if close_glass; then say "Home is back. VPN and ad blocking on again."; else sleep "$RETRY_AFTER_S"; fi
+    elif mesh_in_use; then
+      if online; then fails=0; continue; fi
+      fails=$((fails + 1))
+      [ "$fails" -lt "$FAILS_TO_OPEN" ] && continue
+      fails=0
+      open_glass
+      say "Home VPN is not responding. Switched to your normal wifi."
+    fi
+  done
+}
+
+case "${1:-on}" in
+  on)
+    touch "$manual_file"
+    open_glass
+    say "Break glass on: normal wifi, no VPN. Run 'breakglass off' to go back."
+    ;;
+  off)
+    rm -f "$manual_file"
+    [ -e "$open_file" ] || { say "Already on the mesh."; exit 0; }
+    if close_glass; then say "Back on the mesh."; else say "Home still isn't responding. Staying on normal wifi."; exit 1; fi
+    ;;
+  status)
+    if [ -e "$manual_file" ]; then echo "normal wifi (break glass, by hand)"
+    elif [ -e "$open_file" ]; then echo "normal wifi (switched automatically, waiting for home)"
+    else echo "on the mesh"; fi
+    ;;
+  watch) watch_loop ;;
+  *) echo "usage: breakglass [on|off|status]" >&2; exit 2 ;;
+esac

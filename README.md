@@ -92,6 +92,11 @@ system/mesh/ self-hosted headscale mesh with a WARP exit node
   `~/.config/mesh/env` (`MESH_ZONE`, `MESH_NAME`, `MESH_SSH`) and
   `~/.config/mesh-backup/password`; create both, then
   `systemctl --user enable --now mesh-ddns.timer mesh-backup.timer`.
+- **Break glass**: `breakglass.service` switches to the normal connection when the exit
+  node or the mesh DNS stops working, and back when it recovers. By hand: `breakglass`
+  and `breakglass off`. It reads `MESH_EXIT` and `MESH_DNS` from `~/.config/mesh/env`.
+  Enable it, and the tray icon, with
+  `systemctl --user enable --now breakglass.service tailscale-systray.service`.
 - **DNS from the mesh** needs systemd-resolved to own `/etc/resolv.conf`:
   `sudo ln -sfn /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf`.
 - **Firefox** uses `system/etc/firefox/policies/policies.json`: DNS-over-HTTPS off, so it

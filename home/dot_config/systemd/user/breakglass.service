@@ -1,0 +1,11 @@
+[Unit]
+Description=Fall back to the normal connection when the home mesh is down
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=%h/.local/bin/breakglass watch
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
