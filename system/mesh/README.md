@@ -95,3 +95,8 @@ leave through WARP and the mesh would stop accepting connections.
 `sshd/` goes in `/etc/ssh/sshd_config.d/`: keys only, no root login, and post-quantum key
 exchange only. Confirm that key login works and that your client supports ML-KEM or
 sntrup761 **before** applying them, and keep a session open while you reload sshd.
+
+## If you put AdGuard Home behind this
+
+Set `ratelimit: 0`. Every device reaches it from the exit node's single address, and the
+default of 20 requests a second drops most of their lookups.
