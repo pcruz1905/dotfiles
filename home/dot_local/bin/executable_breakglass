@@ -17,6 +17,7 @@ readonly CHECK_EVERY_S=5 FAILS_TO_OPEN=3 HEALTHY_TO_CLOSE=6 RETRY_AFTER_S=120
 
 say() {
   echo "$1"
+  systemctl --user try-restart tailscale-systray.service 2>/dev/null || true
   notify-send -a breakglass "Internet" "$1" 2>/dev/null || true
 }
 
