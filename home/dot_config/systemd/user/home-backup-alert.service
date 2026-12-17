@@ -1,0 +1,6 @@
+[Unit]
+Description=Tell the phone that the home backup failed
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'curl -sf -m 15 -H "Title: Backup do PC falhou" -H "Priority: high" -d "Ver: journalctl --user -u home-backup" "https://ntfy.sh/$$(cat %h/.config/mesh/ntfy-topic)"'
