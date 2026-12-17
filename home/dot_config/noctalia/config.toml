@@ -120,6 +120,7 @@ settings_show_advanced = true
 show_avatar_border = false
 
 [notification]
+filter_order = ["screensaver"]
 offset_x = 8
 background_opacity = 1.0
 show_progress_bar = false
@@ -205,3 +206,16 @@ enabled = false
 interval_seconds = 1800
 order = "random"
 pause_on_fullscreen = true
+
+# Fullscreen clock after 5 idle minutes. No lock.
+[idle.behavior.screensaver]
+timeout = 300
+action = "command"
+command = "~/.local/bin/screensaver start"
+resume_command = "~/.local/bin/screensaver stop"
+
+# Switched on by the screensaver: notifications stay 20 seconds while it is up.
+[notification.filter.screensaver]
+enabled = false
+match_content = ".*"
+override_duration = 20000

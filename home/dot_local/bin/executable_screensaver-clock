@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""A dim clock that moves to a new spot every 20 seconds. Any key closes it."""
+import os
+import random
+import select
+import shutil
+import sys
+import termios
+import time
+import tty
+
+MOVE_EVERY_S = 20
+DIGITS = {
+    "0": ("███", "█ █", "█ █", "█ █", "███"), "1": (" █ ", "██ ", " █ ", " █ ", "███"),
+    "2": ("███", "  █", "███", "█  ", "███"), "3": ("███", "  █", "███", "  █", "███"),
+    "4": ("█ █", "█ █", "███", "  █", "  █"), "5": ("███", "█  ", "███", "  █", "███"),
+    "6": ("███", "█  ", "███", "█ █", "███"), "7": ("███", "  █", "  █", "  █", "  █"),
+    "8": ("███", "█ █", "███", "█ █", "███"), "9": ("███", "█ █", "███", "  █", "███"),
+    ":": (" ", "█", " ", "█", " "),
+}
+
+
+def clock_rows(text):
+    return [" ".join("".join(c * 2 for c in DIGITS[ch][row]) for ch in text) for row in range(5)]
+
+
+def draw(spot):
+    rows = clock_rows(time.strftime("%H:%M"))
+    cols, lines = shutil.get_terminal_size()
+    left = 1 + int(spot[0] * max(cols - len(rows[0]), 0))
+    top = 1 + int(spot[1] * max(lines - len(rows), 0))
+    out = "".join(f"\x1b[{top + i};{left}H{row}" for i, row in enumerate(rows))
+    sys.stdout.write("\x1b[2J\x1b[38;2;70;70;78m" + out)
+    sys.stdout.flush()
+
+
+def main():
+    fd = sys.stdin.fileno()
+    saved = termios.tcgetattr(fd)
+    tty.setcbreak(fd)
+    sys.stdout.write("\x1b[?25l")
+    spot, moved = (random.random(), random.random()), time.monotonic()
+    try:
+        while True:
+            if time.monotonic() - moved >= MOVE_EVERY_S:
+                spot, moved = (random.random(), random.random()), time.monotonic()
+            draw(spot)
+            if select.select([fd], [], [], 1)[0]:
+                os.read(fd, 64)
+                return
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,30 @@
+#!/bin/sh
+# screensaver start|stop: a fullscreen clock. While it is up, notifications show on top of it for 20 s.
+set -eu
+pid() { hyprctl clients -j | jq -r 'first(.[] | select(.class == "screensaver") | .pid) // empty'; }
+set_toasts() {
+  noctalia msg config-set notification.layer "\"$1\"" >/dev/null
+  noctalia msg config-set notification.filter.screensaver.enabled "$2" >/dev/null
+}
+case "${1:-}" in
+  start)
+    [ -z "$(pid)" ] || exit 0
+    setsid -f "$0" run >/dev/null 2>&1
+    ;;
+  run)
+    trap 'set_toasts top false' EXIT
+    set_toasts overlay true
+    kitty --class screensaver --start-as=fullscreen \
+      -o background=#000000 -o background_opacity=1 -o font_size=16 \
+      -o confirm_os_window_close=0 -o mouse_hide_wait=0.1 -o window_padding_width=0 \
+      "$HOME/.local/bin/screensaver-clock" || true
+    ;;
+  stop)
+    p=$(pid)
+    [ -z "$p" ] || kill "$p"
+    ;;
+  *)
+    echo "usage: screensaver start|stop" >&2
+    exit 2
+    ;;
+esac
