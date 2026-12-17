@@ -1,0 +1,5 @@
+[Unit]
+Description=Keep the mesh DNS record on the home IP
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/mesh-ddns

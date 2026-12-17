@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Encrypted backup of headscale (database, keys, config) from the home server to this PC.
+set -euo pipefail
+source "$HOME/.config/mesh/env"  # MESH_ZONE, MESH_NAME, MESH_SSH
+export RESTIC_REPOSITORY="$HOME/backups/mesh" RESTIC_PASSWORD_FILE="$HOME/.config/mesh-backup/password"
+ssh -o BatchMode=yes -o ConnectTimeout=10 "$MESH_SSH" true </dev/null || { echo "server unreachable, skipping"; exit 0; }
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+ssh -o BatchMode=yes "$MESH_SSH" 'docker run --rm -i -v headscale_data:/data -v "$HOME/headscale:/conf:ro,z" python:3-alpine python3 -' > "$tmp" <<'PY'
+import sqlite3, sys, tarfile
+src = sqlite3.connect("/data/db.sqlite")
+dst = sqlite3.connect("/tmp/db.sqlite")
+src.backup(dst)
+dst.close()
+with tarfile.open(fileobj=sys.stdout.buffer, mode="w|") as tar:
+    tar.add("/tmp/db.sqlite", "data/db.sqlite")
+    tar.add("/data/noise_private.key", "data/noise_private.key")
+    for name in ("config.yaml", "policy.hujson", "Caddyfile", "docker-compose.yml"):
+        tar.add(f"/conf/{name}", f"config/{name}")
+PY
+tar -tf "$tmp" data/db.sqlite data/noise_private.key >/dev/null
+restic backup --quiet --stdin --stdin-filename headscale.tar < "$tmp"
+restic forget --quiet --keep-daily 14 --keep-monthly 6 --prune
+echo "backup done"

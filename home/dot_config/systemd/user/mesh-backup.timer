@@ -1,0 +1,7 @@
+[Unit]
+Description=Back up headscale from the home server
+[Timer]
+OnCalendar=daily
+Persistent=true
+[Install]
+WantedBy=timers.target

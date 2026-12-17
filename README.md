@@ -83,6 +83,20 @@ system/mesh/ self-hosted headscale mesh with a WARP exit node
    `~/.ssh/allowed_signers` file. Create or restore those yourself; they are not in this
    repository.
 
+## After the restore
+
+- **Spotify** starts hidden; `Super + º` shows and hides it.
+- **Screensaver** comes on after 5 idle minutes and the monitor turns off later. No lock.
+- **Mesh** (see `system/mesh/`): on the PC, `mesh-ddns` keeps the DNS record on the home
+  IP and `mesh-backup` takes an encrypted backup of headscale. They read
+  `~/.config/mesh/env` (`MESH_ZONE`, `MESH_NAME`, `MESH_SSH`) and
+  `~/.config/mesh-backup/password`; create both, then
+  `systemctl --user enable --now mesh-ddns.timer mesh-backup.timer`.
+- **DNS from the mesh** needs systemd-resolved to own `/etc/resolv.conf`:
+  `sudo ln -sfn /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf`.
+- **Firefox** uses `system/etc/firefox/policies/policies.json`: DNS-over-HTTPS off, so it
+  goes through the mesh's ad blocking.
+
 ## Not in this repository, on purpose
 
 - **Secrets and identity**: `~/.ssh`, `~/.gnupg`, `~/.config/gh`, `~/.cloudflared`,
