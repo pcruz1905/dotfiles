@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""A dim dashboard: clock, date, weather, music and machine status. A key or the mouse closes it."""
+"""The wallpaper in dim grey above a clock, date, weather and music. A key or the mouse closes it."""
+import base64
+import fcntl
+import math
 import os
 import random
 import select
 import shutil
+import struct
 import subprocess
 import sys
 import termios
 import threading
 import time
+import tomllib
 import tty
 from pathlib import Path
 
@@ -30,6 +35,50 @@ DIGITS = {
     ":": (" ", "█", " ", "█", " "),
 }
 info = {"weather": "", "music": "", "machine": ""}
+PICTURE_W, PICTURE_H = 760, 477
+PICTURE = Path.home() / ".cache/screensaver/wallpaper-grey.png"
+NOCTALIA_STATE = Path.home() / ".local/state/noctalia/settings.toml"
+
+
+def wallpaper():
+    """The current wallpaper file, or None when Noctalia has none set."""
+    if not NOCTALIA_STATE.is_file():
+        return None
+    with NOCTALIA_STATE.open("rb") as state:
+        path = tomllib.load(state).get("wallpaper", {}).get("default", {}).get("path")
+    return Path(path) if path and Path(path).is_file() else None
+
+
+def load_picture():
+    """Render a grey, dimmed copy of the wallpaper's centre. False when there is none."""
+    source = wallpaper()
+    if source is None or shutil.which("magick") is None:
+        return False
+    PICTURE.parent.mkdir(parents=True, exist_ok=True)
+    stamp = PICTURE.with_suffix(".source")
+    key = f"{source}:{source.stat().st_mtime_ns}"
+    if not PICTURE.is_file() or not stamp.is_file() or stamp.read_text() != key:
+        size = f"{PICTURE_W}x{PICTURE_H}"
+        done = subprocess.run(
+            ["magick", str(source), "-gravity", "center", "-crop", "57%x64%+0+0", "+repage",
+             "-resize", f"{size}^", "-extent", size, "-colorspace", "Gray", "-level", "6%,100%",
+             "-evaluate", "multiply", "0.42",
+             "(", "-size", size, "xc:black", "-fill", "white",
+             "-draw", "roundrectangle 62,48 698,432 110,110", "-blur", "0x30", ")",
+             "-compose", "Multiply", "-composite", str(PICTURE)],
+            capture_output=True, timeout=20)
+        if done.returncode != 0:
+            return False
+        stamp.write_text(key)
+    return True
+
+
+def picture_cells():
+    """How many columns and rows the picture covers at the terminal's cell size."""
+    rows, cols, width, height = struct.unpack("HHHH", fcntl.ioctl(1, termios.TIOCGWINSZ, bytes(8)))
+    if not (rows and cols and width and height):
+        return 0, 0
+    return math.ceil(PICTURE_W / (width / cols)), math.ceil(PICTURE_H / (height / rows))
 
 
 def output_of(*command):
@@ -82,15 +131,21 @@ def block():
     return rows + [(DIM, ""), (FAINT, info["machine"])]
 
 
-def draw(spot):
+def draw(spot, has_picture):
     rows = block()
-    width = max(MAX_TRACK + 3, max(len(text) for _, text in rows))
+    pic_cols, pic_rows = picture_cells() if has_picture else (0, 0)
+    width = max(MAX_TRACK + 3, pic_cols, max(len(text) for _, text in rows))
     cols, lines = shutil.get_terminal_size()
     left = 1 + int(spot[0] * max(cols - width, 0))
-    top = 1 + int(spot[1] * max(lines - len(rows), 0))
-    out = "".join(f"\x1b[{top + i};{left}H\x1b[38;2;{color}m{text.center(width)}"
-                  for i, (color, text) in enumerate(rows))
-    sys.stdout.write("\x1b[2J" + out)
+    top = 1 + int(spot[1] * max(lines - pic_rows - len(rows), 0))
+    out = ["\x1b[?2026h\x1b[2J"]
+    if pic_cols:
+        out.append(f"\x1b[{top};{left + (width - pic_cols) // 2}H")
+        payload = base64.b64encode(str(PICTURE).encode()).decode()
+        out.append(f"\x1b_Ga=T,t=f,f=100,i=1,p=1,c={pic_cols},r={pic_rows},C=1,q=2;{payload}\x1b\\")
+    out += [f"\x1b[{top + pic_rows + i};{left}H\x1b[38;2;{color}m{text.center(width)}"
+            for i, (color, text) in enumerate(rows)]
+    sys.stdout.write("".join(out) + "\x1b[?2026l")
     sys.stdout.flush()
 
 
@@ -101,13 +156,14 @@ def main():
     saved = termios.tcgetattr(fd)
     tty.setcbreak(fd)
     sys.stdout.write("\x1b[?25l" + MOUSE_ON)
+    has_picture = load_picture()
     spot, moved = (random.random(), random.random()), time.monotonic()
     armed_at = moved + SETTLE_S
     try:
         while True:
             if time.monotonic() - moved >= MOVE_EVERY_S:
                 spot, moved = (random.random(), random.random()), time.monotonic()
-            draw(spot)
+            draw(spot, has_picture)
             if select.select([fd], [], [], 1)[0]:
                 os.read(fd, 4096)
                 if time.monotonic() >= armed_at:
