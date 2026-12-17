@@ -17,7 +17,6 @@ readonly CHECK_EVERY_S=5 FAILS_TO_OPEN=3 HEALTHY_TO_CLOSE=6 RETRY_AFTER_S=120
 
 say() {
   echo "$1"
-  systemctl --user try-restart tailscale-systray.service 2>/dev/null || true
   notify-send -a breakglass "Internet" "$1" 2>/dev/null || true
 }
 
@@ -59,9 +58,18 @@ close_glass() {
   return 1
 }
 
+# The tray icon does not notice every change by itself, so it is restarted when the state changes.
+connection_state() {
+  tailscale status --json 2>/dev/null | jq -c '[.BackendState, .ExitNodeStatus.ID, .ExitNodeStatus.Online]'
+}
+
 watch_loop() {
-  local fails=0 healthy=0
+  local fails=0 healthy=0 shown="" now
   while sleep "$CHECK_EVERY_S"; do
+    now=$(connection_state)
+    if [ -n "$now" ] && [ "$now" != "$shown" ]; then
+      systemctl --user try-restart tailscale-systray.service 2>/dev/null && shown=$now
+    fi
     [ -e "$manual_file" ] && { fails=0; healthy=0; continue; }
     if [ -e "$open_file" ]; then
       if mesh_healthy; then healthy=$((healthy + 1)); else healthy=0; fi
