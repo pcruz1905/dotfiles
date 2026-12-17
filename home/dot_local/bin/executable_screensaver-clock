@@ -45,13 +45,24 @@ CUTOUTS = Path.home() / ".local/share/screensaver/cutouts"
 SCENES = Path.home() / ".local/share/screensaver/scenes"
 
 
+last_wallpaper = None
+
+
 def wallpaper():
-    """The current wallpaper file, or None when Noctalia has none set."""
-    if not NOCTALIA_STATE.is_file():
-        return None
-    with NOCTALIA_STATE.open("rb") as state:
-        path = tomllib.load(state).get("wallpaper", {}).get("default", {}).get("path")
-    return Path(path) if path and Path(path).is_file() else None
+    """The current wallpaper file, or the last one read while Noctalia rewrites its settings."""
+    global last_wallpaper
+    for _ in range(10):
+        try:
+            with NOCTALIA_STATE.open("rb") as state:
+                path = tomllib.load(state).get("wallpaper", {}).get("default", {}).get("path")
+        except (FileNotFoundError, tomllib.TOMLDecodeError):
+            path = None
+        if path and Path(path).is_file():
+            last_wallpaper = Path(path)
+        if last_wallpaper is not None:
+            break
+        time.sleep(0.1)
+    return last_wallpaper
 
 
 def px_per_mm():
