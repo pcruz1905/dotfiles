@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """A dim dashboard: clock, date, weather, music and machine status. A key or the mouse closes it."""
-import json
 import os
 import random
 import select
@@ -56,19 +55,10 @@ def cpu_temp():
     return ""
 
 
-def fluxo():
-    raw = output_of("tailscale", "status", "--json")
-    if not raw:
-        return "mesh off"
-    peers = (json.loads(raw).get("Peer") or {}).values()
-    online = any(p.get("HostName") == "fluxo" and p.get("Online") for p in peers)
-    return "fluxo online" if online else "fluxo offline"
-
-
 def watch_status():
     while True:
         info["music"] = music()
-        info["machine"] = "   ".join(x for x in (cpu_temp(), fluxo()) if x)
+        info["machine"] = cpu_temp()
         time.sleep(STATUS_EVERY_S)
 
 
