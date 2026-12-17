@@ -1,5 +1,6 @@
 [Unit]
 Description=Back up the home folder and the KeePassXC vault to the home server
+OnFailure=home-backup-alert.service
 
 [Service]
 Type=oneshot
