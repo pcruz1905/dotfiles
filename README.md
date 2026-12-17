@@ -97,6 +97,11 @@ system/mesh/ self-hosted headscale mesh with a WARP exit node
   and `breakglass off`. It reads `MESH_EXIT` and `MESH_DNS` from `~/.config/mesh/env`.
   Enable it, and the tray icon, with
   `systemctl --user enable --now breakglass.service tailscale-systray.service`.
+- **Backups**: `home-backup.timer` sends an encrypted backup of the home folder and a copy
+  of the KeePassXC vault to the home server every day. To restore on a new machine, get
+  the vault from `/var/lib/pc-backups/keepass/` on the server, open it with the master
+  password, and put its "Mesh backup key" entry in `~/.config/mesh-backup/password`; then
+  `home-backup restic restore latest --target <dir>`.
 - **DNS from the mesh** needs systemd-resolved to own `/etc/resolv.conf`:
   `sudo ln -sfn /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf`.
 - **Firefox** uses `system/etc/firefox/policies/policies.json`: DNS-over-HTTPS off, so it
