@@ -35,9 +35,10 @@ DIGITS = {
     ":": (" ", "█", " ", "█", " "),
 }
 info = {"weather": "", "music": "", "machine": ""}
-PICTURE_W, PICTURE_H = 760, 477
+PICTURE_W, PICTURE_H = 1140, 716
 PICTURE = Path.home() / ".cache/screensaver/wallpaper-grey.png"
 NOCTALIA_STATE = Path.home() / ".local/state/noctalia/settings.toml"
+CUTOUTS = Path.home() / ".local/share/screensaver/cutouts"
 
 
 def wallpaper():
@@ -49,24 +50,36 @@ def wallpaper():
     return Path(path) if path and Path(path).is_file() else None
 
 
+def picture_recipe(source):
+    """The image to render and the magick steps that frame it.
+
+    A PNG in CUTOUTS named after the wallpaper is used as is, on black. Otherwise the
+    wallpaper's centre is cropped and its edges are faded out.
+    """
+    size = f"{PICTURE_W}x{PICTURE_H}"
+    grey = ["-colorspace", "Gray", "-level", "6%,100%", "-evaluate", "multiply", "0.42"]
+    cutout = CUTOUTS / f"{source.stem}.png"
+    if cutout.is_file():
+        return cutout, ["-background", "black", "-flatten", "-filter", "Lanczos", "-resize", size,
+                        "-gravity", "center", "-extent", size, "-unsharp", "0x0.8", *grey]
+    return source, ["-gravity", "center", "-crop", "57%x64%+0+0", "+repage",
+                    "-filter", "Lanczos", "-resize", f"{size}^", "-extent", size, "-unsharp", "0x0.8", *grey,
+                    "(", "-size", size, "xc:black", "-fill", "white",
+                    "-draw", "roundrectangle 93,72 1047,649 165,165", "-blur", "0x45", ")",
+                    "-compose", "Multiply", "-composite"]
+
+
 def load_picture():
-    """Render a grey, dimmed copy of the wallpaper's centre. False when there is none."""
+    """Render the dim grey picture for the current wallpaper. False when there is none."""
     source = wallpaper()
     if source is None or shutil.which("magick") is None:
         return False
+    image, steps = picture_recipe(source)
     PICTURE.parent.mkdir(parents=True, exist_ok=True)
     stamp = PICTURE.with_suffix(".source")
-    key = f"{source}:{source.stat().st_mtime_ns}"
+    key = f"{image}:{image.stat().st_mtime_ns}:{PICTURE_W}x{PICTURE_H}"
     if not PICTURE.is_file() or not stamp.is_file() or stamp.read_text() != key:
-        size = f"{PICTURE_W}x{PICTURE_H}"
-        done = subprocess.run(
-            ["magick", str(source), "-gravity", "center", "-crop", "57%x64%+0+0", "+repage",
-             "-resize", f"{size}^", "-extent", size, "-colorspace", "Gray", "-level", "6%,100%",
-             "-evaluate", "multiply", "0.42",
-             "(", "-size", size, "xc:black", "-fill", "white",
-             "-draw", "roundrectangle 62,48 698,432 110,110", "-blur", "0x30", ")",
-             "-compose", "Multiply", "-composite", str(PICTURE)],
-            capture_output=True, timeout=20)
+        done = subprocess.run(["magick", str(image), *steps, str(PICTURE)], capture_output=True, timeout=20)
         if done.returncode != 0:
             return False
         stamp.write_text(key)
