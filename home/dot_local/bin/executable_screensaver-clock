@@ -129,12 +129,22 @@ def load_picture(width, height):
     return True
 
 
-def picture_cells(picture):
-    """How many columns and rows the picture covers at the terminal's cell size."""
-    rows, cols, width, height = struct.unpack("HHHH", fcntl.ioctl(1, termios.TIOCGWINSZ, bytes(8)))
-    if not (rows and cols and width and height):
-        return 0, 0
-    return math.ceil(picture[0] / (width / cols)), math.ceil(picture[1] / (height / rows))
+def place_picture(picture):
+    """Where the picture goes so that the car, not its reflection, is centred to the pixel.
+
+    Returns the cell and in-cell pixel offset of its top-left corner, and the cells the car spans
+    as (left, top, columns, rows) plus the rows the reflection takes.
+    """
+    rows, cols, grid_w, grid_h = struct.unpack("HHHH", fcntl.ioctl(1, termios.TIOCGWINSZ, bytes(8)))
+    if not (rows and cols and grid_w and grid_h):
+        return None
+    cell_w, cell_h = grid_w // cols, grid_h // rows
+    width, height = picture
+    body = round(height * CAR_SHARE)
+    x, y = max((grid_w - width) // 2, 0), max((grid_h - body) // 2, 0)
+    car_rows = math.ceil(body / cell_h)
+    car = (x // cell_w + 1, y // cell_h + 1, math.ceil(width / cell_w), car_rows)
+    return (car[0], car[1], x % cell_w, y % cell_h), car, math.ceil((height - body) / cell_h)
 
 
 def output_of(*command):
@@ -190,14 +200,14 @@ def block():
 SIDES = ("below", "right", "above", "left")
 
 
-def text_origin(side, cols, lines, car, text):
+def text_origin(side, cols, lines, car, gap, text):
     """Top-left cell for the text on one side of the centred picture, kept on screen."""
     (car_left, car_top, car_cols, car_rows), (width, height) = car, text
     middle_left = (cols - width) // 2 + 1
     middle_top = car_top + (car_rows - height) // 2
     left, top = {
-        "below": (middle_left, car_top + car_rows),
-        "above": (middle_left, car_top - height - 1),
+        "below": (middle_left, car_top + car_rows + gap),
+        "above": (middle_left, car_top - height - gap),
         "left": (car_left - width - 2, middle_top),
         "right": (car_left + car_cols + 2, middle_top),
     }[side]
@@ -208,14 +218,15 @@ def draw(side, picture):
     rows = block()
     width = max(len(text) for _, text in rows)
     cols, lines = shutil.get_terminal_size()
-    pic_cols, pic_rows = picture_cells(picture) if picture else (0, 0)
-    car = ((cols - pic_cols) // 2 + 1, (lines - pic_rows) // 2 + 1, pic_cols, pic_rows)
+    placed = place_picture(picture) if picture else None
+    car, gap = (placed[1], placed[2]) if placed else ((cols // 2, lines // 2, 0, 0), 0)
     out = ["\x1b[?2026h\x1b[2J"]
-    if pic_cols:
+    if placed:
+        column, row, offset_x, offset_y = placed[0]
         payload = base64.b64encode(str(PICTURE).encode()).decode()
-        out.append(f"\x1b[{car[1]};{car[0]}H")
-        out.append(f"\x1b_Ga=T,t=f,f=100,i=1,p=1,c={pic_cols},r={pic_rows},C=1,q=2;{payload}\x1b\\")
-    left, top = text_origin(side, cols, lines, car, (width, len(rows)))
+        out.append(f"\x1b[{row};{column}H")
+        out.append(f"\x1b_Ga=T,t=f,f=100,i=1,p=1,X={offset_x},Y={offset_y},C=1,q=2;{payload}\x1b\\")
+    left, top = text_origin(side, cols, lines, car, gap, (width, len(rows)))
     out += [f"\x1b[{top + i};{left}H\x1b[38;2;{color}m{text.center(width)}"
             for i, (color, text) in enumerate(rows)]
     sys.stdout.write("".join(out) + "\x1b[?2026l")
