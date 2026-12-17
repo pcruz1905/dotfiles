@@ -64,8 +64,15 @@ def px_per_mm():
 
 
 def picture_size():
+    """Width and height of the picture. A cutout gets exactly the room it needs, so it centres."""
     width = round(PICTURE_WIDTH_MM * px_per_mm())
-    return width, round(width * PICTURE_RATIO)
+    source = wallpaper()
+    cutout = CUTOUTS / f"{source.stem}.png" if source else None
+    if cutout is None or not cutout.is_file():
+        return width, round(width * PICTURE_RATIO)
+    with cutout.open("rb") as png:
+        cut_w, cut_h = struct.unpack(">II", png.read(24)[16:24])
+    return width, round(round(width * cut_h / cut_w) / CAR_SHARE)
 
 
 def picture_recipe(source, width, height):
@@ -223,9 +230,10 @@ def draw(side, picture):
     out = ["\x1b[?2026h\x1b[2J"]
     if placed:
         column, row, offset_x, offset_y = placed[0]
+        shown = round(picture[1] * CAR_SHARE) if side == "below" else picture[1]
         payload = base64.b64encode(str(PICTURE).encode()).decode()
         out.append(f"\x1b[{row};{column}H")
-        out.append(f"\x1b_Ga=T,t=f,f=100,i=1,p=1,X={offset_x},Y={offset_y},C=1,q=2;{payload}\x1b\\")
+        out.append(f"\x1b_Ga=T,t=f,f=100,i=1,p=1,h={shown},X={offset_x},Y={offset_y},C=1,q=2;{payload}\x1b\\")
     left, top = text_origin(side, cols, lines, car, gap, (width, len(rows)))
     out += [f"\x1b[{top + i};{left}H\x1b[38;2;{color}m{text.center(width)}"
             for i, (color, text) in enumerate(rows)]
