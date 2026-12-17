@@ -12,6 +12,7 @@ disabled = false
 style = "bold blue"
 
 [os.symbols]
+CachyOS = "󰣇 "
 Linux = " "
 
 [character]
