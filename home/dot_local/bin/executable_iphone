@@ -1,0 +1,5 @@
+#!/bin/sh
+# Shows the iPhone's screen on this PC. On the phone: Control Center, Screen Mirroring, "PC".
+# Runs until Ctrl+C or the terminal is closed.
+echo 'No iPhone: Centro de controlo > Duplicar ecrã > "PC"   (Ctrl+C para sair)'
+exec uxplay -n PC -nh -p "$@"

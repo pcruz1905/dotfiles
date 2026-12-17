@@ -1,3 +1,4 @@
 mpv-thumbfast-git
 mpv-uosc
+uxplay
 visual-studio-code-bin
