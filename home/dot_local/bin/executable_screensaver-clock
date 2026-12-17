@@ -5,7 +5,6 @@ import fcntl
 import json
 import math
 import os
-import random
 import select
 import shutil
 import struct
@@ -24,7 +23,7 @@ WEATHER_EVERY_S = 1800
 MAX_TRACK = 48
 SETTLE_S = 2
 MOUSE_ON, MOUSE_OFF = "\x1b[?1003h\x1b[?1006h", "\x1b[?1003l\x1b[?1006l"
-BRIGHT, DIM, FAINT = "95;95;105", "70;70;78", "52;52;58"
+BRIGHT, DIM, FAINT = "98;98;98", "72;72;72", "52;52;52"
 DAYS = "segunda terça quarta quinta sexta sábado domingo".split()
 MONTHS = "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split()
 DIGITS = {
@@ -37,7 +36,8 @@ DIGITS = {
 }
 info = {"weather": "", "music": "", "machine": ""}
 PICTURE_WIDTH_MM = 180
-PICTURE_RATIO = 0.628
+PICTURE_RATIO = 0.78
+CAR_SHARE = 0.84
 FALLBACK_PX_PER_MM = 3.56
 PICTURE = Path.home() / ".cache/screensaver/wallpaper-grey.png"
 NOCTALIA_STATE = Path.home() / ".local/state/noctalia/settings.toml"
@@ -78,14 +78,37 @@ def picture_recipe(source, width, height):
     grey = ["-colorspace", "Gray", "-level", "0%,100%,1.18", "-evaluate", "multiply", "0.46"]
     cutout = CUTOUTS / f"{source.stem}.png"
     if cutout.is_file():
-        return cutout, ["-background", "black", "-flatten", "-filter", "Lanczos", "-resize", size,
-                        "-gravity", "center", "-extent", size, "-unsharp", "0x0.8", *grey]
+        return cutout, grounded_steps(width, height, grey)
     return source, ["-gravity", "center", "-crop", "57%x64%+0+0", "+repage",
                     "-filter", "Lanczos", "-resize", f"{size}^", "-extent", size, "-unsharp", "0x0.8", *grey,
                     "(", "-size", size, "xc:black", "-fill", "white",
                     "-draw", f"roundrectangle {width * 0.08:.0f},{height * 0.1:.0f} {width * 0.92:.0f},{height * 0.9:.0f} "
                              f"{width * 0.145:.0f},{width * 0.145:.0f}", "-blur", f"0x{width * 0.04:.0f}", ")",
                     "-compose", "Multiply", "-composite"]
+
+
+def grounded_steps(width, height, grey):
+    """Steps that stand a cutout on black: soft edge, shaded underside, faint floor reflection."""
+    body = round(height * CAR_SHARE)
+    floor = height - body
+    lit = round(body * 0.6)
+    return [
+        "-background", "none", "-filter", "Lanczos", "-resize", f"{width}x{body}",
+        "-gravity", "south", "-extent", f"{width}x{body}",
+        "-channel", "A", "-morphology", "Erode", "Disk:2.5", "-blur", f"0x{width * 0.007:.1f}", "+channel",
+        "-background", "black", "-alpha", "remove", "-alpha", "off", "-unsharp", "0x0.8", *grey,
+        "(", "-size", f"{width}x{body}", "xc:black", "-fill", "white",
+        "-draw", f"roundrectangle {width * 0.09:.0f},{body * 0.07:.0f} {width * 0.91:.0f},{body * 0.93:.0f} "
+                 f"{width * 0.2:.0f},{width * 0.2:.0f}", "-blur", f"0x{width * 0.06:.0f}", ")",
+        "-compose", "Multiply", "-composite",
+        "(", "(", "-size", f"{width}x{lit}", "xc:white", ")",
+        "(", "-size", f"{width}x{body - lit}", "gradient:white-gray22", ")", "-append", ")",
+        "-compose", "Multiply", "-composite",
+        "(", "+clone", "-flip", "-gravity", "north", "-crop", f"{width}x{floor}+0+0", "+repage",
+        "-blur", "0x2.2", "(", "-size", f"{width}x{floor}", "gradient:gray62-black", ")",
+        "-compose", "Multiply", "-composite", ")",
+        "-append",
+    ]
 
 
 def load_picture(width, height):
@@ -163,19 +186,36 @@ def block():
     return rows + [(DIM, ""), (FAINT, info["machine"])]
 
 
-def draw(spot, picture):
+SIDES = ("below", "right", "above", "left")
+
+
+def text_origin(side, cols, lines, car, text):
+    """Top-left cell for the text on one side of the centred picture, kept on screen."""
+    (car_left, car_top, car_cols, car_rows), (width, height) = car, text
+    middle_left = (cols - width) // 2 + 1
+    middle_top = car_top + (car_rows - height) // 2
+    left, top = {
+        "below": (middle_left, car_top + car_rows),
+        "above": (middle_left, car_top - height - 1),
+        "left": (car_left - width - 2, middle_top),
+        "right": (car_left + car_cols + 2, middle_top),
+    }[side]
+    return min(max(left, 1), max(cols - width + 1, 1)), min(max(top, 1), max(lines - height + 1, 1))
+
+
+def draw(side, picture):
     rows = block()
-    pic_cols, pic_rows = picture_cells(picture) if picture else (0, 0)
-    width = max(MAX_TRACK + 3, pic_cols, max(len(text) for _, text in rows))
+    width = max(len(text) for _, text in rows)
     cols, lines = shutil.get_terminal_size()
-    left = 1 + int(spot[0] * max(cols - width, 0))
-    top = 1 + int(spot[1] * max(lines - pic_rows - len(rows), 0))
+    pic_cols, pic_rows = picture_cells(picture) if picture else (0, 0)
+    car = ((cols - pic_cols) // 2 + 1, (lines - pic_rows) // 2 + 1, pic_cols, pic_rows)
     out = ["\x1b[?2026h\x1b[2J"]
     if pic_cols:
-        out.append(f"\x1b[{top};{left + (width - pic_cols) // 2}H")
         payload = base64.b64encode(str(PICTURE).encode()).decode()
+        out.append(f"\x1b[{car[1]};{car[0]}H")
         out.append(f"\x1b_Ga=T,t=f,f=100,i=1,p=1,c={pic_cols},r={pic_rows},C=1,q=2;{payload}\x1b\\")
-    out += [f"\x1b[{top + pic_rows + i};{left}H\x1b[38;2;{color}m{text.center(width)}"
+    left, top = text_origin(side, cols, lines, car, (width, len(rows)))
+    out += [f"\x1b[{top + i};{left}H\x1b[38;2;{color}m{text.center(width)}"
             for i, (color, text) in enumerate(rows)]
     sys.stdout.write("".join(out) + "\x1b[?2026l")
     sys.stdout.flush()
@@ -190,13 +230,13 @@ def main():
     sys.stdout.write("\x1b[?25l" + MOUSE_ON)
     size = picture_size()
     picture = size if load_picture(*size) else None
-    spot, moved = (random.random(), random.random()), time.monotonic()
+    side, moved = 0, time.monotonic()
     armed_at = moved + SETTLE_S
     try:
         while True:
             if time.monotonic() - moved >= MOVE_EVERY_S:
-                spot, moved = (random.random(), random.random()), time.monotonic()
-            draw(spot, picture)
+                side, moved = (side + 1) % len(SIDES), time.monotonic()
+            draw(SIDES[side], picture)
             if select.select([fd], [], [], 1)[0]:
                 os.read(fd, 4096)
                 if time.monotonic() >= armed_at:
