@@ -219,3 +219,8 @@ resume_command = "~/.local/bin/screensaver stop"
 enabled = false
 match_content = ".*"
 override_duration = 20000
+
+# Backlight off after 20 idle minutes; any input turns it back on.
+[idle.behavior.monitor-off]
+timeout = 1200
+action = "screen_off"

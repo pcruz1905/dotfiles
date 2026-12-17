@@ -108,6 +108,7 @@ perl
 pipewire-alsa
 pipewire-pulse
 pkgfile
+playerctl
 plocate
 pnpm
 poppler-glib
