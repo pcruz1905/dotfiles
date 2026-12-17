@@ -42,6 +42,7 @@ FALLBACK_PX_PER_MM = 3.56
 PICTURE = Path.home() / ".cache/screensaver/wallpaper-grey.png"
 NOCTALIA_STATE = Path.home() / ".local/state/noctalia/settings.toml"
 CUTOUTS = Path.home() / ".local/share/screensaver/cutouts"
+SCENES = Path.home() / ".local/share/screensaver/scenes"
 
 
 def wallpaper():
@@ -207,6 +208,24 @@ def block():
 SIDES = ("below", "right", "above", "left")
 
 
+def scene_file():
+    """A full-screen scene made for the current wallpaper, or None."""
+    source = wallpaper()
+    scene = SCENES / f"{source.stem}.png" if source else None
+    return scene if scene is not None and scene.is_file() else None
+
+
+def scene_command(scene):
+    """Draws the scene behind the text, its centre on the centre of the screen."""
+    _, _, grid_w, grid_h = struct.unpack("HHHH", fcntl.ioctl(1, termios.TIOCGWINSZ, bytes(8)))
+    with scene.open("rb") as png:
+        width, height = struct.unpack(">II", png.read(24)[16:24])
+    w, h = min(width, grid_w), min(height, grid_h)
+    payload = base64.b64encode(str(scene).encode()).decode()
+    crop = f"x={(width - w) // 2},y={(height - h) // 2},w={w},h={h}"
+    return f"\x1b[1;1H\x1b_Ga=T,t=f,f=100,i=2,p=1,{crop},z=-1,C=1,q=2;{payload}\x1b\\"
+
+
 def text_origin(side, cols, lines, car, gap, text):
     """Top-left cell for the text on one side of the centred picture, kept on screen."""
     (car_left, car_top, car_cols, car_rows), (width, height) = car, text
@@ -228,7 +247,10 @@ def draw(side, picture):
     placed = place_picture(picture) if picture else None
     car, gap = (placed[1], placed[2]) if placed else ((cols // 2, lines // 2, 0, 0), 0)
     out = ["\x1b[?2026h\x1b[2J"]
-    if placed:
+    scene = scene_file()
+    if scene:
+        out.append(scene_command(scene))
+    elif placed:
         column, row, offset_x, offset_y = placed[0]
         shown = round(picture[1] * CAR_SHARE) if side == "below" else picture[1]
         payload = base64.b64encode(str(PICTURE).encode()).decode()
