@@ -1,0 +1,7 @@
+[Unit]
+Description=Stream the PC sound to the iPhone over the mesh
+After=tailscaled.service
+
+[Service]
+ExecStart=/bin/sh -c 'exec %h/.local/bin/iphone-audio-server "$(tailscale ip -4 | head -1)"'
+Restart=on-failure

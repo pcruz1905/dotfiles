@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Sends the PC's sound to the iPhone over the mesh, so the AirPods can stay with the phone.
+#
+#   iphone-audio on      PC sound goes to the iPhone instead of the PC speakers
+#   iphone-audio off     back to the previous output
+#   iphone-audio link    show the page address and a QR code
+set -euo pipefail
+state="$HOME/.local/state/iphone-audio"
+tokenfile="$HOME/.config/mesh/audio-token"
+
+address() { printf 'http://%s:8800/%s/\n' "$(tailscale ip -4 | head -1)" "$(cat "$tokenfile")"; }
+
+case "${1:-}" in
+  on)
+    mkdir -p "$state"
+    [ -s "$tokenfile" ] || (umask 077; head -c 24 /dev/urandom | base64 | tr -dc 'a-z0-9A-Z' | head -c 24 > "$tokenfile")
+    pactl get-default-sink > "$state/previous-sink"
+    pactl list short sinks | grep -q iphone_stream || pactl load-module module-null-sink sink_name=iphone_stream sink_properties=device.description=iPhone >/dev/null
+    pactl set-default-sink iphone_stream
+    systemctl --user restart iphone-audio.service
+    echo "Som do PC a ir para o iPhone. Para ver o endereço: iphone-audio link"
+    ;;
+  off)
+    systemctl --user stop iphone-audio.service
+    previous=$(cat "$state/previous-sink" 2>/dev/null || true)
+    [ -z "$previous" ] || pactl set-default-sink "$previous"
+    pactl unload-module module-null-sink 2>/dev/null || true
+    echo "Som de volta ao PC"
+    ;;
+  link)
+    [ -t 1 ] && address || true
+    qrencode -t ANSIUTF8 -m 2 "$(address)"
+    ;;
+  *)
+    echo "uso: iphone-audio on|off|link" >&2
+    exit 2
+    ;;
+esac
