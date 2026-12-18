@@ -76,6 +76,7 @@ libdvdcss
 libgsf
 libguestfs
 libopenraw
+librepods
 localsend
 logrotate
 lsb-release
