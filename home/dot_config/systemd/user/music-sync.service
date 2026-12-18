@@ -1,0 +1,9 @@
+[Unit]
+Description=Recreate the Spotify playlists in Navidrome
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/repos/personal/spotify-navidrome-sync/sync.py
+Nice=10
+TimeoutStartSec=900
