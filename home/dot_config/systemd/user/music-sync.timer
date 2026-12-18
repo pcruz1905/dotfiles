@@ -1,0 +1,10 @@
+[Unit]
+Description=Sync Spotify playlists to Navidrome every day
+
+[Timer]
+OnCalendar=*-*-* 05:30
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
