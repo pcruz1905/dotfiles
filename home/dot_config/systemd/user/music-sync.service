@@ -4,6 +4,6 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/python3 %h/repos/personal/spotify-navidrome-sync/sync.py
+ExecStart=/usr/bin/python3 %h/repos/personal/spotify-navidrome-sync/sync.py --copy-lists-to fluxo:/var/lib/navidrome/spotify-lists/
 Nice=10
 TimeoutStartSec=900
